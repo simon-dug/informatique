@@ -1,10 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
 import CarteTutoriel from "../../components/CarteTutoriel.astro";
-import { tousLesTutoriels, sujetsUtilises } from "../../lib/contenu";
+import { tousLesTutoriels, sujetsUtilises, estClinique } from "../../lib/contenu";
 
 const tutoriels = await tousLesTutoriels();
 const sujets = sujetsUtilises(tutoriels);
+// Le bouton « Cliniques » n'apparaît que s'il existe au moins une clinique.
+const aDesCliniques = tutoriels.some(estClinique);
 ---
 
 <Base
@@ -32,18 +34,24 @@ const sujets = sujetsUtilises(tutoriels);
       </div>
 
       {
-        sujets.length > 1 && (
+        (sujets.length > 1 || aDesCliniques) && (
           <fieldset class="filtres__sujets">
-            <legend>Filtrer par sujet</legend>
+            <legend>{sujets.length > 1 ? "Filtrer par sujet" : "Filtrer"}</legend>
             <div class="puces">
               <button type="button" class="puce puce--active" data-sujet="tous">
                 Tous
               </button>
-              {sujets.map((s) => (
-                <button type="button" class="puce" data-sujet={s}>
-                  {s}
+              {aDesCliniques && (
+                <button type="button" class="puce" data-filtre-type="clinique">
+                  Cliniques
                 </button>
-              ))}
+              )}
+              {sujets.length > 1 &&
+                sujets.map((s) => (
+                  <button type="button" class="puce" data-sujet={s}>
+                    {s}
+                  </button>
+                ))}
             </div>
           </fieldset>
         )
@@ -194,6 +202,8 @@ const sujets = sujetsUtilises(tutoriels);
   const reinitialiser = document.getElementById("reinitialiser");
 
   let sujetChoisi = "tous";
+  // Filtre par type (« clinique ») : indépendant du sujet, qui reste libre.
+  let typeChoisi: string | null = null;
 
   /** Retire les accents pour que « fiabilite » trouve « fiabilité ». */
   function sansAccents(t: string) {
@@ -209,8 +219,9 @@ const sujets = sujetsUtilises(tutoriels);
     let visibles = 0;
 
     for (const carte of cartes) {
-      const sujetOk =
-        sujetChoisi === "tous" || carte.dataset.sujet === sujetChoisi;
+      const sujetOk = typeChoisi
+        ? carte.dataset.type === typeChoisi
+        : sujetChoisi === "tous" || carte.dataset.sujet === sujetChoisi;
       const texte = carte.dataset.recherche ?? "";
       const rechercheOk = termes.every((t) => texte.includes(t));
       const montrer = sujetOk && rechercheOk;
@@ -231,6 +242,7 @@ const sujets = sujetsUtilises(tutoriels);
 
   for (const puce of puces) {
     puce.addEventListener("click", () => {
+      typeChoisi = puce.dataset.filtreType ?? null;
       sujetChoisi = puce.dataset.sujet ?? "tous";
       for (const p of puces) p.classList.toggle("puce--active", p === puce);
       appliquer();
@@ -240,6 +252,7 @@ const sujets = sujetsUtilises(tutoriels);
   reinitialiser?.addEventListener("click", () => {
     if (champ) champ.value = "";
     sujetChoisi = "tous";
+    typeChoisi = null;
     for (const p of puces) {
       p.classList.toggle("puce--active", p.dataset.sujet === "tous");
     }

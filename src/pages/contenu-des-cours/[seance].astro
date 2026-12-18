@@ -1,0 +1,317 @@
+---
+import { render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import BarreOutils from "../../components/BarreOutils.astro";
+import FilAriane from "../../components/FilAriane.astro";
+import { lien } from "../../lib/url";
+import {
+  toutesLesSeances,
+  tousLesTutoriels,
+  estClinique,
+  groupesConnus,
+  calendrierDeSeance,
+  jourDeSeance,
+} from "../../lib/contenu";
+
+// Les séances partagent l'adresse /contenu-des-cours/ avec les semaines
+// déjà publiées : seance-07 et semaine-01 ne peuvent pas se confondre.
+export async function getStaticPaths() {
+  const seances = await toutesLesSeances();
+  const catalogue = await tousLesTutoriels();
+
+  // Garde-fou : une séance ne peut nommer comme clinique qu'un tutoriel
+  // marqué type: "clinique". Sinon, la construction échoue ici.
+  for (const s of seances) {
+    for (const ref of s.data.cliniques) {
+      const tuto = catalogue.find((t) => t.id === ref.id);
+      if (tuto && !estClinique(tuto)) {
+        throw new Error(
+          `src/content/seances/${s.id}.md nomme « ${ref.id} » dans cliniques, ` +
+            `mais ce tutoriel n'est pas une clinique. Ajoute type: "clinique" ` +
+            `et un concept dans son en-tête, ou déplace-le dans tutoriels.`
+        );
+      }
+    }
+  }
+
+  const groupes = groupesConnus(seances);
+  return seances.map((seance, i) => ({
+    params: { seance: seance.id },
+    props: {
+      seance,
+      groupes,
+      precedente: seances[i - 1] ?? null,
+      suivante: seances[i + 1] ?? null,
+    },
+  }));
+}
+
+const { seance, groupes, precedente, suivante } = Astro.props;
+const { numero, theme, etape, resume, objectifs, liens } = seance.data;
+const { Content } = await render(seance);
+
+const calendrier = calendrierDeSeance(seance, groupes);
+
+// Cliniques et tutoriels, dans l'ordre où ils sont écrits dans la séance.
+const catalogue = await tousLesTutoriels();
+const trouver = (refs: { id: string }[]) =>
+  refs
+    .map((ref) => catalogue.find((t) => t.id === ref.id))
+    .filter((t) => t !== undefined);
+const cliniques = trouver(seance.data.cliniques);
+const tutoriels = trouver(seance.data.tutoriels);
+---
+
+<Base
+  titre={theme}
+  surtitre={`Séance ${numero}${etape ? ` · Étape ${etape}` : ""}`}
+  intro={resume}
+  description={resume}
+>
+  <div class="section page">
+    <FilAriane
+      chemin={[
+        { titre: "Contenu des cours", lien: lien("/contenu-des-cours") },
+        { titre: `Séance ${numero}` },
+      ]}
+    />
+
+    <BarreOutils />
+
+    <div class="deux-colonnes">
+      <article class="contenu">
+        {
+          calendrier.length > 0 && (
+            <div class="table-defilante calendrier masquer-en-presentation">
+              <table>
+                <caption class="calendrier__titre">Date de la séance, par groupe</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Groupe</th>
+                    <th scope="col">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {calendrier.map(({ groupe, date }) => (
+                    <tr>
+                      <td>Groupe {groupe}</td>
+                      <td>
+                        {date ? (
+                          <time datetime={date.toISOString().slice(0, 10)}>
+                            {jourDeSeance(date)}
+                          </time>
+                        ) : (
+                          <span class="a-venir">à venir</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+
+        <section class="objectifs">
+          <h2>Objectifs du cours</h2>
+          <ul>
+            {objectifs.map((o) => <li>{o}</li>)}
+          </ul>
+        </section>
+
+        <Content />
+
+        {
+          liens.length > 0 && (
+            <section>
+              <h2>Liens utiles</h2>
+              <ul>
+                {liens.map((l) => (
+                  <li>
+                    <a href={l.url} rel="noopener">{l.titre}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </article>
+
+      <aside class="cote masquer-en-presentation sans-impression">
+        {
+          cliniques.length > 0 && (
+            <>
+              <h2 class="cote__titre">Cliniques</h2>
+              <ul class="cote__liste">
+                {cliniques.map((t) => (
+                  <li>
+                    <a href={lien(`/tutoriels/${t.id}`)}>
+                      <span class="cote__nom">{t.data.titre}</span>
+                      <span class="petit">{t.data.concept}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )
+        }
+        <h2 class="cote__titre">Tutoriels de référence</h2>
+        {
+          tutoriels.length === 0 ? (
+            <p class="petit">Aucun tutoriel n'est rattaché à cette séance.</p>
+          ) : (
+            <ul class="cote__liste">
+              {tutoriels.map((t) => (
+                <li>
+                  <a href={lien(`/tutoriels/${t.id}`)}>
+                    <span class="cote__nom">{t.data.titre}</span>
+                    <span class="petit">{t.data.sujet}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </aside>
+    </div>
+
+    <nav class="voisines masquer-en-presentation sans-impression" aria-label="Séances voisines">
+      {
+        precedente ? (
+          <a class="voisine" href={lien(`/contenu-des-cours/${precedente.id}`)}>
+            <span class="petit">← Séance {precedente.data.numero}</span>
+            <span class="voisine__theme">{precedente.data.theme}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        suivante && (
+          <a class="voisine voisine--droite" href={lien(`/contenu-des-cours/${suivante.id}`)}>
+            <span class="petit">Séance {suivante.data.numero} →</span>
+            <span class="voisine__theme">{suivante.data.theme}</span>
+          </a>
+        )
+      }
+    </nav>
+  </div>
+</Base>
+
+<style>
+  .deux-colonnes {
+    display: grid;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    grid-template-columns: minmax(0, var(--largeur-texte)) minmax(16rem, 20rem);
+    align-items: start;
+  }
+  @media (max-width: 62rem) {
+    .deux-colonnes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  :root[data-presentation="oui"] .deux-colonnes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendrier {
+    margin-top: 0;
+    max-width: 30rem;
+  }
+  .calendrier__titre {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    font-weight: 700;
+    background: var(--accent-doux);
+    color: var(--accent-fort);
+  }
+  .a-venir {
+    font-style: italic;
+    color: var(--texte-doux);
+  }
+
+  .objectifs {
+    margin: 2rem 0;
+    padding: 1.4rem 1.6rem;
+    background: var(--accent-doux);
+    border-radius: var(--rayon);
+  }
+  .objectifs h2 {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    font-size: 1.15rem;
+    color: var(--accent-fort);
+  }
+  .objectifs ul {
+    margin: 0;
+  }
+
+  .cote {
+    position: sticky;
+    top: 1.5rem;
+    padding: 1.4rem;
+    background: var(--fond-carte);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    box-shadow: var(--ombre);
+  }
+  .cote__titre {
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texte-doux);
+  }
+  .cote__liste {
+    list-style: none;
+    margin: 0 0 1.25rem;
+    padding: 0;
+  }
+  .cote__liste li + li {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--bordure);
+  }
+  .cote__liste a {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+  }
+  .cote__liste a:hover .cote__nom {
+    text-decoration: underline;
+  }
+  .cote__nom {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .voisines {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--bordure);
+  }
+  .voisine {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    max-width: 20rem;
+    text-decoration: none;
+    color: var(--texte-doux);
+  }
+  .voisine--droite {
+    text-align: right;
+  }
+  .voisine__theme {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .voisine:hover .voisine__theme {
+    text-decoration: underline;
+  }
+</style>

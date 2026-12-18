@@ -1,0 +1,58 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { lien } from "../lib/url";
+
+interface Props {
+  seance: CollectionEntry<"seances">;
+}
+const { seance } = Astro.props;
+const { numero, theme, resume, etape, cliniques, tutoriels, brouillon } = seance.data;
+
+// Pied de carte : ce à quoi la séance renvoie.
+const renvois = [
+  cliniques.length > 0 && `${cliniques.length} clinique${cliniques.length > 1 ? "s" : ""}`,
+  tutoriels.length > 0 && `${tutoriels.length} tutoriel${tutoriels.length > 1 ? "s" : ""}`,
+].filter(Boolean);
+---
+
+<li>
+  <a class="carte carte-seance" href={lien(`/contenu-des-cours/${seance.id}`)}>
+    <div class="carte-seance__entete">
+      <span class="carte-seance__numero">{String(numero).padStart(2, "0")}</span>
+      <span class="petit">
+        Séance {numero}{etape ? ` · Étape ${etape}` : ""}
+      </span>
+    </div>
+    <h3>{theme}</h3>
+    <p>{resume}</p>
+    <p class="petit carte-seance__pied">
+      {renvois.length > 0 ? renvois.join(" · ") : "Aucun tutoriel rattaché"}
+      {brouillon ? " · Brouillon" : ""}
+    </p>
+  </a>
+</li>
+
+<style>
+  .carte-seance__entete {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .carte-seance__numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.4rem;
+    height: 2.4rem;
+    border-radius: var(--rayon-petit);
+    background: var(--accent-doux);
+    color: var(--accent-fort);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: 1rem;
+  }
+  .carte-seance__pied {
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+</style>

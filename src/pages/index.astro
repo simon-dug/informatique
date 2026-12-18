@@ -1,17 +1,22 @@
 ---
 import Base from "../layouts/Base.astro";
+import CarteSeance from "../components/CarteSeance.astro";
 import CarteSemaine from "../components/CarteSemaine.astro";
 import CarteTutoriel from "../components/CarteTutoriel.astro";
 import { site } from "../site.config";
 import { lien } from "../lib/url";
-import { toutesLesSemaines, tousLesTutoriels } from "../lib/contenu";
+import { toutesLesSeances, toutesLesSemaines, tousLesTutoriels } from "../lib/contenu";
 
+const seances = await toutesLesSeances();
 const semaines = await toutesLesSemaines();
 const tutoriels = await tousLesTutoriels();
 
-// Les trois semaines les plus avancées dans l'année : ce que la classe
-// vient de voir ou s'apprête à voir.
-const dernieresSemaines = [...semaines].reverse().slice(0, 3);
+// Les trois séances les plus avancées : ce que la classe vient de voir
+// ou s'apprête à voir. Tant qu'aucune séance n'est publiée, ce sont les
+// trois dernières semaines qui s'affichent.
+const dernieresSeances = [...seances].reverse().slice(0, 3);
+const dernieresSemaines =
+  dernieresSeances.length > 0 ? [] : [...semaines].reverse().slice(0, 3);
 const derniersTutoriels = [...tutoriels]
   .sort((a, b) => b.data.maj.getTime() - a.data.maj.getTime())
   .slice(0, 3);
@@ -23,7 +28,7 @@ const portes = [
     titre: "Contenu des cours",
     lien: "/contenu-des-cours",
     texte: "Objectifs et déroulement de chaque cours.",
-    action: "Voir les semaines",
+    action: seances.length > 0 ? "Voir les séances" : "Voir les semaines",
   },
   {
     titre: "Tutoriels",
@@ -77,6 +82,24 @@ const liensRapides = [
   </section>
 
   {
+    dernieresSeances.length > 0 && (
+      <section class="bande">
+        <div class="section page">
+          <div class="section__entete">
+            <h2>Les dernières séances</h2>
+            <a href={lien("/contenu-des-cours")}>Tout le contenu des cours →</a>
+          </div>
+          <ul class="grille">
+            {dernieresSeances.map((s) => (
+              <CarteSeance seance={s} />
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  {
     dernieresSemaines.length > 0 && (
       <section class="bande">
         <div class="section page">
@@ -114,8 +137,8 @@ const liensRapides = [
     <h2>Comment utiliser ce site</h2>
     <h3>Élèves</h3>
     <p>
-      Tu peux consulter les <a href={lien("/contenu-des-cours")}>cours de
-      chaque semaine</a> pour y retrouver ce que nous y ferons et aller voir
+      Tu peux consulter le <a href={lien("/contenu-des-cours")}>contenu de
+      chaque séance</a> pour y retrouver ce que nous y ferons et aller voir
       les différents <a href={lien("/tutoriels")}>tutoriels</a> à ta
       disposition.
     </p>

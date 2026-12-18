@@ -4,7 +4,7 @@ import Base from "../../layouts/Base.astro";
 import BarreOutils from "../../components/BarreOutils.astro";
 import FilAriane from "../../components/FilAriane.astro";
 import { lien } from "../../lib/url";
-import { tousLesTutoriels, semainesLiees, dateCourte } from "../../lib/contenu";
+import { tousLesTutoriels, semainesLiees, seancesLiees, dateCourte } from "../../lib/contenu";
 
 export async function getStaticPaths() {
   const tutoriels = await tousLesTutoriels();
@@ -15,13 +15,21 @@ export async function getStaticPaths() {
 }
 
 const { tutoriel } = Astro.props;
-const { titre, description, sujet, outils, niveau, duree, maj, pour } = tutoriel.data;
+const { titre, description, sujet, outils, niveau, duree, maj, pour, type, concept } =
+  tutoriel.data;
 const { Content } = await render(tutoriel);
 
 const semaines = await semainesLiees(tutoriel.id);
+const seances = await seancesLiees(tutoriel.id);
+const estUneClinique = type === "clinique";
 ---
 
-<Base titre={titre} surtitre={sujet} intro={description} description={description}>
+<Base
+  titre={titre}
+  surtitre={estUneClinique ? `Clinique · ${concept}` : sujet}
+  intro={description}
+  description={description}
+>
   <div class="section page">
     <FilAriane
       chemin={[{ titre: "Tutoriels", lien: lien("/tutoriels") }, { titre }]}
@@ -36,6 +44,14 @@ const semaines = await semainesLiees(tutoriel.id);
 
       <aside class="cote masquer-en-presentation sans-impression">
         <dl class="fiche">
+          {
+            estUneClinique && (
+              <div>
+                <dt>Clinique</dt>
+                <dd>{concept}</dd>
+              </div>
+            )
+          }
           <div>
             <dt>Sujet</dt>
             <dd>{sujet}</dd>
@@ -71,10 +87,18 @@ const semaines = await semainesLiees(tutoriel.id);
         </dl>
 
         {
-          semaines.length > 0 && (
+          (seances.length > 0 || semaines.length > 0) && (
             <div class="cote__bloc sans-impression">
               <h2 class="cote__titre">Vu en classe</h2>
               <ul class="cote__liste">
+                {seances.map((s) => (
+                  <li>
+                    <a href={lien(`/contenu-des-cours/${s.id}`)}>
+                      <span class="cote__nom">Séance {s.data.numero}</span>
+                      <span class="petit">{s.data.theme}</span>
+                    </a>
+                  </li>
+                ))}
                 {semaines.map((s) => (
                   <li>
                     <a href={lien(`/contenu-des-cours/${s.id}`)}>

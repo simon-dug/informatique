@@ -1,7 +1,7 @@
 # Guide d'utilisation du site
 
 Ce guide s'adresse à toi, pas à un développeur. Il explique comment ajouter
-une semaine de cours, écrire un tutoriel et publier le tout, sans jamais
+une séance de cours, écrire un tutoriel ou une clinique et publier le tout, sans jamais
 toucher à du code.
 
 ---
@@ -32,7 +32,73 @@ Pour arrêter : `Ctrl + C` dans le terminal.
 
 ---
 
-## Ajouter une semaine de cours
+## Ajouter une séance de cours
+
+Depuis décembre 2026, le contenu des cours s'écrit **par séance**, et non
+plus par semaine : chaque groupe avance à son rythme. Les semaines déjà
+publiées restent en ligne ; on n'en crée simplement plus de nouvelles.
+
+Crée un fichier dans `src/content/seances/`, nommé `seance-07.md`
+(garde le zéro devant les chiffres de 1 à 9, pour que l'ordre reste correct).
+
+```markdown
+---
+numero: 7
+theme: "Le titre de la séance"
+etape: 2
+dates:
+  "31": 2027-01-12
+  "32": 2027-01-14
+resume: "Une ou deux phrases, affichées dans la liste des séances."
+objectifs:
+  - "Premier objectif"
+  - "Deuxième objectif"
+cliniques:
+  - clinique-mots-de-passe
+tutoriels:
+  - creer-un-dossier-dans-drive
+brouillon: false
+---
+
+## Déroulement du cours
+
+1. **Première activité** *(15 min)* — Description.
+2. **Deuxième activité** *(20 min)* — Description.
+```
+
+### Ce que veut dire chaque ligne
+
+| Ligne | Obligatoire | Explication |
+| --- | --- | --- |
+| `numero` | oui | Le numéro de la séance. Sert à classer les séances. |
+| `theme` | oui | Le grand titre de la page. |
+| `etape` | non | 1, 2 ou 3. Regroupe les séances sur la page du contenu des cours. |
+| `dates` | non | La date de la séance pour chaque groupe, une ligne par groupe : le numéro du groupe **entre guillemets**, deux-points, puis la date au format `AAAA-MM-JJ`. |
+| `resume` | oui | Une phrase, visible dans la liste. |
+| `objectifs` | oui | Au moins un. Une ligne par objectif, précédée d'un tiret. |
+| `cliniques` | non | Le **nom de fichier** des cliniques de la séance, sans le `.md`. |
+| `tutoriels` | non | Le **nom de fichier** des tutoriels de référence, sans le `.md`. |
+| `brouillon` | non | `true` = la séance reste invisible sur le site publié. |
+
+### Les dates des groupes
+
+Tu n'as pas à déclarer la liste des groupes : le site la trouve tout seul
+dans les dates que tu écris. Sur la page d'une séance, un petit tableau
+affiche chaque groupe avec sa date, du plus tôt au plus tard. Un groupe qui
+a une date dans une autre séance, mais pas dans celle-ci, s'affiche
+« à venir » : tu ajoutes sa date quand tu la connais.
+
+> **Les liens vers les cliniques et les tutoriels sont vérifiés.** Si tu
+> écris un nom qui n'existe pas, ou si tu mets dans `cliniques` un tutoriel
+> qui n'est pas une clinique, la publication échoue et te dit exactement où
+> est l'erreur.
+
+---
+
+## Ajouter une semaine de cours (ancienne façon)
+
+Les semaines déjà publiées restent en ligne. Cette section reste ici pour
+pouvoir les corriger ; pour un nouveau cours, écris plutôt une séance.
 
 Crée un fichier dans `src/content/semaines/`, nommé `semaine-04.md`
 (garde le zéro devant les chiffres de 1 à 9, pour que l'ordre reste correct).
@@ -119,6 +185,51 @@ Un seul conseil : écris toujours le sujet **exactement de la même façon**.
 - `pour` : `Élèves` et/ou `Enseignants`.
 - `maj` : la date de dernière mise à jour, affichée sur la page. Pense à la
   changer quand tu retouches un tutoriel.
+
+---
+
+## Écrire une clinique
+
+Une **clinique** est un atelier sur un concept, où tout le monde passe :
+certains pour consolider, d'autres pour aller plus loin. C'est un tutoriel
+ordinaire, dans `src/content/tutoriels/`, avec **deux lignes de plus** dans
+son en-tête :
+
+```markdown
+---
+titre: "Clinique : les mots de passe"
+description: "Consolider les bases, ou aller plus loin."
+sujet: "Cybersécurité"
+niveau: "Débutant"
+duree: "30 minutes"
+maj: 2026-12-18
+pour: ["Élèves"]
+type: "clinique"
+concept: "Les mots de passe"
+---
+
+Une phrase pour dire par où commencer.
+
+## Pour consolider
+
+…
+
+## Pour aller plus loin
+
+…
+```
+
+- `type: "clinique"` fait de ce tutoriel une clinique : une étiquette
+  « Clinique » apparaît sur sa carte, et le bouton **Cliniques** de la page
+  des tutoriels la retrouve.
+- `concept` est obligatoire pour une clinique : c'est le concept travaillé,
+  affiché en haut de la page.
+- Le `sujet` reste libre, comme pour tout tutoriel.
+- Les deux sections « Pour consolider » et « Pour aller plus loin » sont
+  de simples titres `##`.
+
+Pour qu'une séance renvoie à la clinique, écris son nom de fichier dans la
+liste `cliniques` de la séance.
 
 ---
 

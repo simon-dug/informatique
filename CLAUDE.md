@@ -29,7 +29,8 @@ Astro 5, site statique, publié sur GitHub Pages.
 
 C'est **la** règle du site, posée explicitement par Simon.
 
-- Une **semaine** (`src/content/semaines/`) dit *quand* et *pourquoi* :
+- Une **séance** (`src/content/seances/`), et avant elle une **semaine**
+  (`src/content/semaines/`), dit *quand* et *pourquoi* :
   semaine, thème, objectifs, déroulement du cours. La section s'appelle
   « Contenu des cours » et vit à `/contenu-des-cours`. Sur la page d'une
   semaine, les objectifs s'affichent **avant** le déroulement du cours,
@@ -37,13 +38,40 @@ C'est **la** règle du site, posée explicitement par Simon.
 - Un **tutoriel** (`src/content/tutoriels/`) dit *comment* : une procédure,
   sur sa propre page, indépendante du calendrier.
 
-Une semaine **renvoie** à un tutoriel par une référence, elle ne le contient
+Une séance ou une semaine **renvoie** à un tutoriel par une référence, elle ne le contient
 jamais. Un même tutoriel peut servir à plusieurs semaines et reste
 consultable hors de tout contexte de cours — c'est ce qui le rend
 réutilisable l'année suivante et par d'autres enseignants.
 
-Ne jamais recopier le contenu d'un tutoriel dans une page de semaine, même
+Ne jamais recopier le contenu d'un tutoriel dans une page de séance ou de semaine, même
 « pour la commodité ».
+
+### Séances et cliniques (décision du 2026-12-17)
+
+Les groupes 31 à 36 n'avancent pas au même rythme. Depuis le 2026-12-17,
+le contenu des cours s'écrit donc **par séance numérotée**
+(`src/content/seances/seance-07.md`), et non plus par semaine : « on est à
+la séance 7 », quel que soit le groupe.
+
+- Une séance porte, en option, **la date de chaque groupe** (`dates:`,
+  groupe par groupe). La liste des groupes n'est écrite nulle part dans le
+  code : elle se construit à partir des dates présentes dans l'ensemble des
+  séances. Un groupe connu sans date pour une séance s'affiche « à venir ».
+- Les séances vivent à `/contenu-des-cours/seance-NN`, à côté des semaines.
+  La page « Contenu des cours » montre les séances par étape, puis les
+  « Semaines déjà publiées ».
+- **Les semaines déjà publiées restent telles quelles** : mêmes fichiers,
+  mêmes adresses, rien de supprimé. On n'en crée plus de nouvelles.
+- Une **clinique** (un atelier par concept, où tout le monde passe pour
+  consolider ou aller plus loin) est un **tutoriel** avec
+  `type: "clinique"` et `concept: "…"`, jamais une collection à part. Son
+  corps a deux sections `##` ordinaires, « Pour consolider » et « Pour
+  aller plus loin » (pas d'encadré spécial : choix de Simon). Le champ
+  `sujet` n'est pas détourné pour marquer une clinique.
+- Une séance **renvoie** à ses cliniques (`cliniques:`) et à ses tutoriels
+  (`tutoriels:`), comme une semaine ; elle ne les recopie jamais. Nommer
+  dans `cliniques` un tutoriel qui n'est pas une clinique fait échouer la
+  construction, tout comme une clinique sans `concept`.
 
 ### Les pages d'information sont des pages, pas une section
 
@@ -134,6 +162,8 @@ prochain changement de domaine. La règle reste donc entière.
   texte de remplacement qui décrit ce qu'on doit voir**, puis vider le
   dossier de dépôt. Ce dossier est hors de `src/` et de `public/` : rien
   n'en est publié. Voir `images-a-classer/LISEZ-MOI.md`.
+- Le champ `type` d'un tutoriel, lui, n'accepte que `"clinique"` (ou
+  rien) : c'est une sous-catégorie qui change l'affichage, pas un sujet.
 - Un renvoi vers un tutoriel inexistant **doit** faire échouer la
   construction (`reference("tutoriels")` dans `src/content.config.ts`).
   C'est un garde-fou voulu, pas une rigidité à contourner.
@@ -177,7 +207,7 @@ prochain changement de domaine. La règle reste donc entière.
 ## Avant de créer une nouvelle page
 
 Simon relit le texte **avant** qu'il existe dans le dépôt. Quand le travail
-demandé crée une nouvelle page — un tutoriel, une semaine, une page
+demandé crée une nouvelle page — un tutoriel, une clinique, une séance, une page
 d'information —, écrire **tout son texte dans la conversation** d'abord :
 titre, texte de présentation, chaque section, chaque encadré, les textes
 de remplacement des images. Pas un résumé, pas « voici le plan » : le texte

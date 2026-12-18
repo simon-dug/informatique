@@ -7,17 +7,20 @@ interface Props {
   tutoriel: CollectionEntry<"tutoriels">;
 }
 const { tutoriel } = Astro.props;
-const { titre, description, sujet, niveau, duree, outils, brouillon } = tutoriel.data;
+const { titre, description, sujet, niveau, duree, outils, brouillon, type, concept } =
+  tutoriel.data;
 ---
 
 <li
   class="carte-tuto"
   data-sujet={sujet}
   data-niveau={niveau}
+  data-type={type ?? "tutoriel"}
   data-recherche={texteRecherche(tutoriel)}
 >
   <a class="carte" href={lien(`/tutoriels/${tutoriel.id}`)}>
     <ul class="etiquettes">
+      {type === "clinique" && <li class="etiquette">Clinique · {concept}</li>}
       <li class="etiquette">{sujet}</li>
       <li class="etiquette etiquette--neutre">{niveau}</li>
       {brouillon && <li class="etiquette etiquette--neutre">Brouillon</li>}
